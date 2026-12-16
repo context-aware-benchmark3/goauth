@@ -1,0 +1,772 @@
+paths:
+  # Authentication Routes
+  /signup:
+    post:
+      summary: Register a new user
+      description: Create a new user account with email/password
+      tags: [Core Authentication Module Docs]
+      security:
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /me:
+    get:
+      summary: Get current user
+      description: Retrieve current authenticated user information
+      tags: [Core Authentication Module Docs]
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User information retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDTO'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # Password Recovery Routes
+  /forgot-password:
+    post:
+      summary: Request password reset
+      description: Send password reset link/code via email or SMS
+      tags: [Core Authentication Module Docs]
+      security:
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '200':
+          description: Password reset instructions sent (always succeeds to prevent user enumeration)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /reset-password:
+    post:
+      summary: Reset password
+      description: Reset password using token/code from email/SMS
+      tags: [Core Authentication Module Docs]
+      security:
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '200':
+          description: Password reset successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Validation error or invalid token/code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many wrong codes; the code is invalidated, request a new one
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # Email Verification Routes
+  /send-verification-email:
+    post:
+      summary: Send email verification
+      description: Send verification email to user's email address
+      tags: [Core Authentication Module Docs]
+      security:
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendVerificationEmailRequest'
+      responses:
+        '200':
+          description: Verification email sent (always succeeds to prevent user enumeration)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /resend-verification-email:
+    post:
+      summary: Resend email verification
+      description: Resend verification email (deletes any existing token first)
+      tags: [Core Authentication Module Docs]
+      security:
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendVerificationEmailRequest'
+      responses:
+        '200':
+          description: Verification email resent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /verify-email:
+    get:
+      summary: Verify email address
+      description: Verify email using token from email link. Redirects to frontend with success/error status if frontend config is set, otherwise returns JSON.
+      tags: [Core Authentication Module Docs]
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Verification token from email
+          example: abc123def456
+      responses:
+        '302':
+          description: Redirects to frontend verify-email page with status query parameter
+          headers:
+            Location:
+              description: Redirect URL to frontend
+              schema:
+                type: string
+                example: http://localhost:3000/verify-email?status=success
+        '200':
+          description: Email verified (JSON fallback when no frontend config)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # Phone Verification Routes
+  /send-verification-phone:
+    post:
+      summary: Send phone verification
+      description: Send verification SMS with OTP code to user's phone number
+      tags: [Core Authentication Module Docs]
+      security:
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendVerificationPhoneRequest'
+      responses:
+        '200':
+          description: Verification SMS sent (always succeeds to prevent user enumeration)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /resend-verification-phone:
+    post:
+      summary: Resend phone verification
+      description: Resend verification SMS (deletes any existing token first)
+      tags: [Core Authentication Module Docs]
+      security:
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendVerificationPhoneRequest'
+      responses:
+        '200':
+          description: Verification SMS resent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /verify-phone:
+    post:
+      summary: Verify phone number
+      description: Verify phone number using 6-digit OTP code from SMS
+      tags: [Core Authentication Module Docs]
+      security:
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyPhoneRequest'
+      responses:
+        '200':
+          description: Phone verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Invalid or expired code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many wrong codes; the code is invalidated, request a new one
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # Profile Management Routes
+  /profile:
+    put:
+      summary: Update user profile
+      description: Update user profile information
+      tags: [Core Authentication Module Docs]
+      security:
+        - cookieAuth: []
+          csrfToken: []
+        - bearerAuth: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: Profile updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDTO'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /change-password:
+    put:
+      summary: Change password
+      description: Change user password (requires old password)
+      tags: [Core Authentication Module Docs]
+      security:
+        - cookieAuth: []
+          csrfToken: []
+        - bearerAuth: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '200':
+          description: Password changed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Validation error or invalid old password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # Utility Routes
+  /is-available:
+    post:
+      summary: Check email/phone/username availability
+      description: Check if an email, username, or phone is available. Provide exactly one field.
+      tags: [Core Authentication Module Docs]
+      security:
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckAvailabilityRequest'
+      responses:
+        '200':
+          description: Availability check completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckAvailabilityResponse'
+        '400':
+          description: Validation error (missing field, multiple fields, or invalid format)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /.well-known/jwks.json:
+    get:
+      summary: Public JSON Web Key Set
+      description: |
+        Returns the active public key in JWKS format (RFC 7517) so downstream
+        consumers (API gateways, microservices) can verify access and stateless
+        refresh tokens without sharing a secret. Only served when
+        `SecurityConfig.JWTAlgorithm` is asymmetric (`RS256` or `ES256`); a
+        `HS256` deployment returns 404 because the symmetric secret must not be
+        exposed.
+      tags: [Core Authentication Module Docs]
+      responses:
+        '200':
+          description: JWKS document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JWKS'
+        '404':
+          description: Not available — the deployment is using HS256
+
+components:
+  # Security schemes are now defined globally in the swagger generator
+  # This allows for dynamic configuration based on user settings
+  # Supported schemes: cookieAuth (cookie-based) and bearerAuth (JWT Bearer token)
+  
+  schemas:
+    # Request Schemas
+    SignupRequest:
+      type: object
+      required: [password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: user@example.com
+          description: User email address
+        username:
+          type: string
+          minLength: 3
+          maxLength: 30
+          pattern: '^[a-zA-Z0-9_-]+$'
+          example: john_doe
+          description: Username (3-30 chars, letters, numbers, underscore, hyphen)
+        password:
+          type: string
+          minLength: 8
+          example: securePassword123
+          description: Password (minimum 8 characters)
+        name:
+          type: string
+          example: John Doe
+          description: Full name
+        phone:
+          type: string
+          pattern: '^\+[1-9]\d{1,14}$'
+          example: +1234567890
+          description: Phone number in E.164 format
+
+    LoginRequest:
+      type: object
+      required: [password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: user@example.com
+          description: Email address
+        username:
+          type: string
+          example: john_doe
+          description: Username
+        password:
+          type: string
+          example: securePassword123
+          description: Password
+
+    ForgotPasswordRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          example: user@example.com
+          description: Email address (provide email or phone)
+        phone:
+          type: string
+          pattern: '^\+[1-9]\d{1,14}$'
+          example: +1234567890
+          description: Phone number in E.164 format (provide email or phone)
+
+    ResetPasswordRequest:
+      type: object
+      required: [new_password]
+      properties:
+        token:
+          type: string
+          example: abc123def456
+          description: Reset token from email
+        code:
+          type: string
+          example: "123456"
+          description: Reset code from SMS
+        email:
+          type: string
+          format: email
+          example: user@example.com
+          description: Email address
+        phone:
+          type: string
+          pattern: '^\+[1-9]\d{1,14}$'
+          example: +1234567890
+          description: Phone number
+        new_password:
+          type: string
+          minLength: 8
+          example: newSecurePassword123
+          description: New password (minimum 8 characters)
+
+    SendVerificationEmailRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          example: user@example.com
+          description: Email address to verify
+
+    SendVerificationPhoneRequest:
+      type: object
+      required: [phone]
+      properties:
+        phone:
+          type: string
+          pattern: '^\+[1-9]\d{1,14}$'
+          example: +1234567890
+          description: Phone number in E.164 format
+
+    VerifyPhoneRequest:
+      type: object
+      required: [code, phone]
+      properties:
+        code:
+          type: string
+          pattern: '^\d{6}$'
+          example: "123456"
+          description: 6-digit verification code from SMS
+        phone:
+          type: string
+          pattern: '^\+[1-9]\d{1,14}$'
+          example: +1234567890
+          description: Phone number being verified
+
+    UpdateProfileRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: John Doe
+          description: Full name
+        phone:
+          type: string
+          pattern: '^\+[1-9]\d{1,14}$'
+          example: +1234567890
+          description: Phone number in E.164 format
+        avatar:
+          type: string
+          format: uri
+          example: https://example.com/avatar.jpg
+          description: Avatar image URL
+
+    ChangePasswordRequest:
+      type: object
+      required: [old_password, new_password]
+      properties:
+        old_password:
+          type: string
+          example: oldPassword123
+          description: Current password
+        new_password:
+          type: string
+          minLength: 8
+          example: newSecurePassword123
+          description: New password (minimum 8 characters)
+  
+    CheckAvailabilityRequest:
+      type: object
+      description: Provide exactly one of email, username, or phone
+      properties:
+        email:
+          type: string
+          format: email
+          example: user@example.com
+          description: Email to check
+        username:
+          type: string
+          example: john_doe
+          description: Username to check
+        phone:
+          type: string
+          pattern: '^\+[1-9]\d{1,14}$'
+          example: +1234567890
+          description: Phone number to check
+    # Response Schemas
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+          description: JWT access token
+        refresh_token:
+          type: string
+          example: def456ghi789
+          description: Refresh token
+        user:
+          $ref: '#/components/schemas/UserDTO'
+        expires_in:
+          type: integer
+          example: 3600
+          description: Token expiration time in seconds
+        message:
+          type: string
+          example: Login successful
+          description: Success message
+
+    UserDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 123e4567-e89b-12d3-a456-426614174000
+          description: User unique identifier
+        email:
+          type: string
+          format: email
+          example: user@example.com
+          description: Email address
+        username:
+          type: string
+          example: john_doe
+          description: Username
+        name:
+          type: string
+          example: John Doe
+          description: Full name
+        avatar:
+          type: string
+          format: uri
+          example: https://example.com/avatar.jpg
+          description: Avatar image URL
+        phone:
+          type: string
+          example: +1234567890
+          description: Phone number
+        active:
+          type: boolean
+          example: true
+          description: Account active status
+        email_verified:
+          type: boolean
+          example: true
+          description: Email verification status
+        phone_verified:
+          type: boolean
+          example: false
+          description: Phone verification status
+        created_at:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+          description: Account creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          example: "2023-01-01T00:00:00Z"
+          description: Last update timestamp
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Operation completed successfully
+          description: Response message
+        success:
+          type: boolean
+          example: true
+          description: Operation success status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Validation failed
+          description: Error message
+        message:
+          type: string
+          example: Additional error details
+          description: Additional error information
+        code:
+          type: integer
+          example: 400
+          description: HTTP status code
+
+    CheckAvailabilityResponse:
+      type: object
+      properties:
+        available:
+          type: boolean
+          example: true
+          description: Whether the field is available
+        field:
+          type: string
+          example: email
+          description: Field that was checked
+        message:
+          type: string
+          example: Email is available
+          description: Availability message
+
+    JWK:
+      type: object
+      description: One public key in JSON Web Key format (RFC 7517). Only the fields needed by relying parties are populated — private components are never included.
+      properties:
+        kty:
+          type: string
+          description: Key type ("RSA" or "EC")
+          example: RSA
+        use:
+          type: string
+          example: sig
+        kid:
+          type: string
+          description: Key ID — matches the JWT header "kid"
+        alg:
+          type: string
+          example: RS256
+        n:
+          type: string
+          description: RSA modulus, base64url-encoded (RSA keys only)
+        e:
+          type: string
+          description: RSA exponent, base64url-encoded (RSA keys only)
+        crv:
+          type: string
+          description: EC curve name (EC keys only)
+          example: P-256
+        x:
+          type: string
+          description: EC x-coordinate, base64url-encoded (EC keys only)
+        y:
+          type: string
+          description: EC y-coordinate, base64url-encoded (EC keys only)
+
+    JWKS:
+      type: object
+      properties:
+        keys:
+          type: array
+          items:
+            $ref: '#/components/schemas/JWK'
+
+tags:
+  - name: Core Authentication Module Docs
+    description: Core Authentication Module API Documentation - Handles user authentication, profile management, email/phone verification, password recovery, and account operations

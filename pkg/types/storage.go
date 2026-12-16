@@ -1,0 +1,133 @@
+package types
+
+//go:generate mockgen -destination=../../internal/mocks/mock_storage.go -package=mocks github.com/bete7512/goauth/pkg/types Storage,CoreStorage,SessionStorage,StatelessStorage,AdminStorage,OAuthStorage,TwoFactorStorage,PasskeyStorage,InvitationStorage,OrganizationStorage
+
+import (
+	"context"
+
+	"github.com/bete7512/goauth/pkg/models"
+)
+
+// DialectType represents database dialect for SQL databases
+type DialectType string
+
+const (
+	DialectTypePostgres DialectType = "postgres"
+	DialectTypeMysql    DialectType = "mysql"
+	DialectTypeSqlite   DialectType = "sqlite"
+)
+
+// DriverType represents storage backend type
+type DriverType string
+
+const (
+	DriverTypeGorm  DriverType = "gorm"
+	DriverTypeMongo DriverType = "mongo"
+	DriverTypeSqlc  DriverType = "sqlc"
+)
+
+type Storage interface {
+	// Core returns storage for the core module (users, tokens, etc.)
+	Core() CoreStorage
+
+	// Session returns storage for the session module
+	// Returns nil if session storage is not needed/available
+	Session() SessionStorage
+
+	// Stateless returns storage for the stateless module
+	// Returns nil if using token version approach (no extra storage needed)
+	Stateless() StatelessStorage
+
+	// Admin returns storage for the admin module
+	// Returns nil if admin storage is not needed/available
+	Admin() AdminStorage
+
+	// OAuth returns storage for the OAuth module
+	// Returns nil if OAuth storage is not needed/available
+	OAuth() OAuthStorage
+
+	// TwoFactorAuth returns storage for the two-factor authentication module
+	// Returns nil if 2FA storage is not needed/available
+	TwoFactorAuth() TwoFactorStorage
+
+	// Passkeys returns storage for the WebAuthn/Passkeys module
+	// Returns nil if passkey storage is not needed/available
+	Passkeys() PasskeyStorage
+
+	// Audit Log
+	AuditLog() AuditLogStorage
+
+	// Invitation returns storage for the standalone invitation module
+	// Returns nil if invitation storage is not needed/available
+	Invitation() InvitationStorage
+
+	// Organization returns storage for the organization module
+	// Returns nil if organization storage is not needed/available
+	Organization() OrganizationStorage
+
+	// Close closes all storage connections
+	Close() error
+
+	// DB returns the underlying database connection (for advanced use)
+	DB() interface{}
+}
+
+// CoreStorage defines storage interface for the core module
+type CoreStorage interface {
+	Users() models.UserRepository
+	Tokens() models.TokenRepository
+	WithTransaction(ctx context.Context, fn func(tx CoreStorage) error) error
+}
+
+// SessionStorage defines storage interface for the session module
+type SessionStorage interface {
+	Sessions() models.SessionRepository
+	WithTransaction(ctx context.Context, fn func(tx SessionStorage) error) error
+}
+
+// StatelessStorage defines storage interface for the stateless module (optional)
+type StatelessStorage interface {
+	Blacklist() models.BlacklistRepository
+}
+
+// AdminStorage defines storage interface for the admin module
+type AdminStorage interface {
+}
+
+type AuditLogStorage interface {
+	AuditLogs() models.AuditLogRepository
+	WithTransaction(ctx context.Context, fn func(tx AuditLogStorage) error) error
+}
+
+// OAuthStorage defines storage interface for the OAuth module
+type OAuthStorage interface {
+	Accounts() models.AccountRepository
+	WithTransaction(ctx context.Context, fn func(tx OAuthStorage) error) error
+}
+
+// TwoFactorStorage defines storage interface for the two-factor authentication module
+type TwoFactorStorage interface {
+	TwoFactor() models.TwoFactorRepository
+	BackupCodes() models.BackupCodeRepository
+	WithTransaction(ctx context.Context, fn func(tx TwoFactorStorage) error) error
+}
+
+// PasskeyStorage defines storage interface for the WebAuthn/Passkeys module
+type PasskeyStorage interface {
+	Passkeys() models.PasskeyRepository
+	WithTransaction(ctx context.Context, fn func(tx PasskeyStorage) error) error
+}
+
+// InvitationStorage defines storage interface for the standalone invitation module
+type InvitationStorage interface {
+	Invitations() models.InvitationRepository
+	WithTransaction(ctx context.Context, fn func(tx InvitationStorage) error) error
+}
+
+// OrganizationStorage defines storage interface for the organization module
+type OrganizationStorage interface {
+	Organizations() models.OrganizationRepository
+	Members() models.OrganizationMemberRepository
+	Invitations() models.OrgInvitationRepository
+	WithTransaction(ctx context.Context, fn func(tx OrganizationStorage) error) error
+}
